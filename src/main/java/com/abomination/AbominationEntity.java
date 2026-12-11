@@ -249,6 +249,42 @@ public class AbominationEntity extends Monster implements GeoEntity {
         }
     }
 
+    /**
+     * The phase IV dive slam. A raised shield blocks it from any angle (it lands right on top of you, so the
+     * normal "facing" check would never work), but the shockwave shatters the shield. The Abomination Shield is
+     * unbreakable, so it is knocked out of action for 12 seconds instead.
+     */
+    private void slamHit(double radius, float damage) {
+        float amount = damage * damageScale();
+        for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(radius))) {
+            if (p.isBlocking() && blockSlam(p, amount)) continue;
+            if (deal(p, damage)) {
+                p.push(0, 0.8, 0);
+                p.hurtMarked = true;
+            }
+        }
+    }
+
+    private boolean blockSlam(Player p, float amount) {
+        net.minecraftforge.event.entity.living.ShieldBlockEvent event =
+                new net.minecraftforge.event.entity.living.ShieldBlockEvent(p, damageSources().mobAttack(this), amount);
+        if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) return false; // something cancelled the block
+        net.minecraft.world.InteractionHand hand = p.getUsedItemHand();
+        net.minecraft.world.item.ItemStack shield = p.getUseItem();
+        boolean ours = shield.is(AbominationMod.SHIELD.get());
+        net.minecraft.world.item.Item item = shield.getItem();
+        p.stopUsingItem();
+        level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.SHIELD_BREAK,
+                net.minecraft.sounds.SoundSource.PLAYERS, 1F, 0.8F);
+        if (ours) {
+            p.getCooldowns().addCooldown(item, 240);
+        } else {
+            p.broadcastBreakEvent(hand);
+            p.getItemInHand(hand).shrink(1);
+        }
+        return true;
+    }
+
     private boolean deal(LivingEntity victim, float base) {
         return victim.hurt(damageSources().mobAttack(this), base * damageScale());
     }
@@ -420,7 +456,7 @@ public class AbominationEntity extends Monster implements GeoEntity {
                             getY() + 0.2, getZ() + Math.sin(angle) * r, 1, 0, 0, 0, 0);
                 }
             }
-            areaHit(7, 18, false);
+            slamHit(7, 18);
             cooldown = 30;
             setDeltaMovement(0, 0.5, 0);
         }
