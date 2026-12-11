@@ -100,6 +100,11 @@ public class ClientSetup {
     }
 
     @SubscribeEvent
+    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(ShieldRenderer.LAYER, ShieldRenderer::createLayer);
+    }
+
+    @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(AbominationMod.ABOMINATION.get(), context ->
                 new Renderer(context));
