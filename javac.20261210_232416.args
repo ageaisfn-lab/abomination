@@ -1,0 +1,14 @@
+-proc:none
+-d
+../out
+src/main/java/com/abomination/AbominationBolt.java
+src/main/java/com/abomination/AbominationEntity.java
+src/main/java/com/abomination/AbominationMod.java
+src/main/java/com/abomination/AbominationShield.java
+src/main/java/com/abomination/AllyZombie.java
+src/main/java/com/abomination/BlastPickaxe.java
+src/main/java/com/abomination/BossHud.java
+src/main/java/com/abomination/ClientSetup.java
+src/main/java/com/abomination/RottenChestplate.java
+src/main/java/com/abomination/ShieldRenderer.java
+src/main/java/com/abomination/TotemOfTheUndying.java

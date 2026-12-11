@@ -2,6 +2,8 @@ package com.abomination;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -40,6 +42,33 @@ public class AllyZombie extends TamableAnimal {
     public AllyZombie(EntityType<? extends AllyZombie> type, Level level) {
         super(type, level);
         setPersistenceRequired();
+    }
+
+    /** Spawns allied zombies in a ring around the owner. */
+    public static void summon(Player owner, int count) {
+        ServerLevel level = (ServerLevel) owner.level();
+        double offset = level.random.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < count; i++) {
+            AllyZombie zombie = AbominationMod.ALLY_ZOMBIE.get().create(level);
+            if (zombie == null) continue;
+            double angle = offset + Math.PI * 2 * i / count;
+            zombie.moveTo(owner.getX() + Math.cos(angle) * 2.5, owner.getY(), owner.getZ() + Math.sin(angle) * 2.5,
+                    level.random.nextFloat() * 360F, 0F);
+            if (!level.noCollision(zombie)) { // no room in that spot, so spawn on top of the owner instead
+                zombie.moveTo(owner.getX(), owner.getY(), owner.getZ(), level.random.nextFloat() * 360F, 0F);
+            }
+            zombie.setTame(true);
+            zombie.setOwnerUUID(owner.getUUID());
+            zombie.setPersistenceRequired();
+            level.addFreshEntity(zombie);
+            level.sendParticles(ParticleTypes.SOUL, zombie.getX(), zombie.getY() + 1, zombie.getZ(), 8, 0.3, 0.6, 0.3, 0.02);
+        }
+    }
+
+    /** How many allied zombies belonging to this player are nearby. */
+    public static int countOwned(ServerPlayer owner) {
+        return owner.serverLevel().getEntities(AbominationMod.ALLY_ZOMBIE.get(), owner.getBoundingBox().inflate(128),
+                z -> owner.getUUID().equals(z.getOwnerUUID())).size();
     }
 
     /** Same numbers as a normal zombie, except health, which is 20. */

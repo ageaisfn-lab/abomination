@@ -19,13 +19,33 @@ import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.model.DefaultedItemGeoModel;
 import software.bernie.geckolib.renderer.GeoArmorRenderer;
 import software.bernie.geckolib.util.GeckoLibUtil;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import java.util.function.Consumer;
 
+@Mod.EventBusSubscriber(modid = AbominationMod.ID)
 public class RottenChestplate extends ArmorItem implements GeoItem {
+    private static final int COOLDOWN_TICKS = 1200; // 60 seconds
+    private static final int MAX_ALLIES = 12;
+
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     public RottenChestplate() {
         super(new Material(), ArmorItem.Type.CHESTPLATE, new Item.Properties().rarity(Rarity.EPIC).fireResistant());
+    }
+
+    /** While worn, getting hit by something summons 2 allied zombies (60 second cooldown). */
+    @SubscribeEvent
+    public static void onDamaged(LivingDamageEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getAmount() <= 0
+                || event.getSource().getEntity() == null) return;
+        Item chestplate = AbominationMod.CHESTPLATE.get();
+        if (!player.getItemBySlot(EquipmentSlot.CHEST).is(chestplate)) return;
+        if (player.getCooldowns().isOnCooldown(chestplate) || AllyZombie.countOwned(player) >= MAX_ALLIES) return;
+        player.getCooldowns().addCooldown(chestplate, COOLDOWN_TICKS);
+        AllyZombie.summon(player, 2);
     }
 
     @Override

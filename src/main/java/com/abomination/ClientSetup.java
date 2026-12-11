@@ -1,6 +1,8 @@
 package com.abomination;
 
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.AnimationUtils;
@@ -88,6 +90,13 @@ public class ClientSetup {
 
         @Override
         public ResourceLocation getTextureLocation(AllyZombie zombie) { return TEXTURE; }
+    }
+
+    @SubscribeEvent
+    public static void clientSetup(FMLClientSetupEvent event) {
+        // Lets the shield model switch to its raised pose while blocking, like the vanilla shield does.
+        event.enqueueWork(() -> ItemProperties.register(AbominationMod.SHIELD.get(), new ResourceLocation("blocking"),
+                (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F));
     }
 
     @SubscribeEvent

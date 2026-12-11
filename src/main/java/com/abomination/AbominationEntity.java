@@ -287,8 +287,11 @@ public class AbominationEntity extends Monster implements GeoEntity {
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
-        spawnAtLocation(AbominationMod.CHESTPLATE.get());
-        spawnAtLocation(AbominationMod.TOTEM.get());
+        // Every drop is an independent 50% chance.
+        if (random.nextBoolean()) spawnAtLocation(AbominationMod.CHESTPLATE.get());
+        if (random.nextBoolean()) spawnAtLocation(AbominationMod.TOTEM.get());
+        if (random.nextBoolean()) spawnAtLocation(AbominationMod.SHIELD.get());
+        if (random.nextBoolean()) spawnAtLocation(AbominationMod.PICKAXE.get());
     }
 
     private void holdStill() {

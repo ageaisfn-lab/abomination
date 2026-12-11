@@ -35,6 +35,10 @@ public class AbominationMod {
             () -> EntityType.Builder.of(AllyZombie::new, MobCategory.CREATURE)
                     .sized(0.6F, 1.95F).clientTrackingRange(8).build("ally_zombie"));
 
+    public static final RegistryObject<Item> SHIELD = ITEMS.register("abomination_shield", AbominationShield::new);
+
+    public static final RegistryObject<Item> PICKAXE = ITEMS.register("blast_pickaxe", BlastPickaxe::new);
+
     public static final RegistryObject<Item> CHESTPLATE = ITEMS.register("rotten_chestplate", RottenChestplate::new);
 
     public static final RegistryObject<EntityType<AbominationBolt>> BOLT = ENTITIES.register("abomination_bolt",
@@ -68,11 +72,15 @@ public class AbominationMod {
                 e.accept(SPAWN_EGG.get());
                 e.accept(CHESTPLATE.get());
                 e.accept(TOTEM.get());
+                e.accept(SHIELD.get());
+                e.accept(PICKAXE.get());
             }
             if (e.getTabKey() == CreativeModeTabs.COMBAT) {
                 e.accept(CHESTPLATE.get());
                 e.accept(TOTEM.get());
+                e.accept(SHIELD.get());
             }
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(PICKAXE.get());
         });
     }
 }

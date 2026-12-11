@@ -4,5 +4,7 @@
   "item.abomination.rotten_chestplate": "Rotten Chestplate",
   "entity.abomination.abomination_bolt": "Abomination Bolt",
   "item.abomination.totem_of_the_undying": "Totem of the Undying",
-  "entity.abomination.ally_zombie": "Allied Zombie"
+  "entity.abomination.ally_zombie": "Allied Zombie",
+  "item.abomination.abomination_shield": "Abomination Shield",
+  "item.abomination.blast_pickaxe": "Blast Pickaxe"
 }

@@ -1,7 +1,5 @@
 package com.abomination;
 
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.DamageTypeTags;
@@ -55,25 +53,6 @@ public class TotemOfTheUndying extends Item {
         player.level().broadcastEntityEvent(player, (byte) 35);
         event.setCanceled(true);
 
-        summonAllies(player);
-    }
-
-    private static void summonAllies(Player player) {
-        ServerLevel level = (ServerLevel) player.level();
-        for (int i = 0; i < ALLIES; i++) {
-            AllyZombie zombie = AbominationMod.ALLY_ZOMBIE.get().create(level);
-            if (zombie == null) continue;
-            double angle = Math.PI * 2 * i / ALLIES;
-            zombie.moveTo(player.getX() + Math.cos(angle) * 2.5, player.getY(), player.getZ() + Math.sin(angle) * 2.5,
-                    level.random.nextFloat() * 360F, 0F);
-            if (!level.noCollision(zombie)) { // no room in that spot, so spawn on top of the player instead
-                zombie.moveTo(player.getX(), player.getY(), player.getZ(), level.random.nextFloat() * 360F, 0F);
-            }
-            zombie.setTame(true);
-            zombie.setOwnerUUID(player.getUUID());
-            zombie.setPersistenceRequired();
-            level.addFreshEntity(zombie);
-            level.sendParticles(ParticleTypes.SOUL, zombie.getX(), zombie.getY() + 1, zombie.getZ(), 8, 0.3, 0.6, 0.3, 0.02);
-        }
+        AllyZombie.summon(player, ALLIES);
     }
 }
