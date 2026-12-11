@@ -3,6 +3,14 @@ package com.abomination;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.RelativeMovement;
+import java.util.EnumSet;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -38,6 +46,15 @@ public class AbominationEntity extends Monster implements GeoEntity {
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
     private static final RawAnimation SWIPE = RawAnimation.begin().thenPlay("swipe");
     private static final RawAnimation STOMP = RawAnimation.begin().thenPlay("stomp");
+
+    private static final EntityDataAccessor<Boolean> PHASE3 =
+            SynchedEntityData.defineId(AbominationEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final RawAnimation RUN = RawAnimation.begin().thenLoop("run");
+    private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
+    private ServerPlayer held;
+    private int grabTicks;
+    private int grabCooldown = 100;
+    private int transformTicks;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final ServerBossEvent bar = new ServerBossEvent(Component.literal("THE ABOMINATION"),
@@ -80,18 +97,120 @@ public class AbominationEntity extends Monster implements GeoEntity {
         bar.setProgress(getHealth() / getMaxHealth());
         // 3 effective HP per second
         if (tickCount % 20 == 0 && isAlive()) heal(3 * DAMAGE_TAKEN);
+        if (!isAlive()) return;
+        if (!entityData.get(PHASE3) && getHealth() <= getMaxHealth() * 0.3F) startPhase3();
+        if (transformTicks > 0) {
+            transformTicks--;
+            holdStill();
+            return;
+        }
+        if (grabTicks > 0) {
+            tickGrab();
+            return;
+        }
+        if (grabCooldown > 0) grabCooldown--;
         if (cooldown > 0) cooldown--;
         if (windup > 0) {
             if (--windup == 0) strike();
             return;
         }
         LivingEntity target = getTarget();
+        if (grabCooldown == 0 && cooldown == 0 && target instanceof ServerPlayer player && player.isAlive()
+                && !player.isCreative() && !player.isSpectator() && distanceToSqr(player) < 16) {
+            held = player;
+            player.stopRiding();
+            grabTicks = 50;
+            grabCooldown = entityData.get(PHASE3) ? 240 : 400;
+            triggerAnim("attack", "grab");
+            playSound(SoundEvents.WARDEN_SONIC_CHARGE, 2F, 0.6F);
+            return;
+        }
         if (cooldown == 0 && target != null && target.isAlive() && distanceToSqr(target) < 20) {
             stomping = random.nextInt(3) == 0;
             triggerAnim("attack", stomping ? "stomp" : "swipe");
             playSound(stomping ? SoundEvents.WARDEN_ROAR : SoundEvents.WARDEN_ATTACK_IMPACT, 2F, 0.7F);
             windup = stomping ? 16 : 8;
-            cooldown = stomping ? 70 : 35;
+            cooldown = (stomping ? 70 : 35) * (entityData.get(PHASE3) ? 2 : 3) / 3;
+        }
+    }
+
+    private void holdStill() {
+        getNavigation().stop();
+        getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0);
+    }
+
+    private void startPhase3() {
+        entityData.set(PHASE3, true);
+        releaseGrab();
+        windup = 0;
+        transformTicks = 60;
+        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.36);
+        updateBar();
+        triggerAnim("attack", "transform");
+        playSound(SoundEvents.WARDEN_ROAR, 4F, 0.5F);
+        ((ServerLevel) level()).sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 2, getZ(), 150, 1.5, 2, 1.5, 0.1);
+    }
+
+    private void updateBar() {
+        if (!entityData.get(PHASE3)) return;
+        bar.setColor(BossEvent.BossBarColor.PURPLE);
+        bar.setName(Component.literal("THE ABOMINATION - PHASE III"));
+    }
+
+    private void releaseGrab() {
+        held = null;
+        grabTicks = 0;
+    }
+
+    private void tickGrab() {
+        if (held == null || !held.isAlive() || held.hasDisconnected() || held.isCreative()
+                || held.isSpectator() || held.level() != level()) {
+            releaseGrab();
+            return;
+        }
+        holdStill();
+        grabTicks--;
+        double yaw = Math.toRadians(yBodyRot);
+        held.connection.teleport(getX() - Math.sin(yaw) * 2.2, getY() + 1.8, getZ() + Math.cos(yaw) * 2.2,
+                held.getYRot(), held.getXRot(), EnumSet.of(RelativeMovement.X_ROT, RelativeMovement.Y_ROT));
+        held.fallDistance = 0;
+        if (grabTicks == 15) {
+            triggerAnim("attack", "execute");
+            playSound(SoundEvents.WARDEN_ROAR, 3F, 0.8F);
+        }
+        if (grabTicks == 0) {
+            held.hurt(damageSources().mobAttack(this), 20);
+            held.push(-Math.sin(yaw) * 1.5, 0.6, Math.cos(yaw) * 1.5);
+            held.hurtMarked = true;
+            playSound(SoundEvents.GENERIC_EXPLODE, 2F, 0.5F);
+            cooldown = 40;
+            releaseGrab();
+        }
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(PHASE3, false);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Phase3", entityData.get(PHASE3));
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (transformTicks > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        return super.hurt(source, amount);
+    }
+
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= 60 && !level().isClientSide() && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
         }
     }
 
@@ -137,7 +256,8 @@ public class AbominationEntity extends Monster implements GeoEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        if (hasCustomName()) bar.setName(getDisplayName());
+        entityData.set(PHASE3, tag.getBoolean("Phase3"));
+        updateBar();
     }
 
     @Override
@@ -157,10 +277,14 @@ public class AbominationEntity extends Monster implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "move", 5,
-                state -> state.setAndContinue(state.isMoving() ? WALK : IDLE)));
+                state -> state.setAndContinue(isDeadOrDying() ? DEATH
+                        : !state.isMoving() ? IDLE : entityData.get(PHASE3) ? RUN : WALK)));
         controllers.add(new AnimationController<>(this, "attack", 2, state -> PlayState.STOP)
                 .triggerableAnim("swipe", SWIPE)
-                .triggerableAnim("stomp", STOMP));
+                .triggerableAnim("stomp", STOMP)
+                .triggerableAnim("grab", RawAnimation.begin().thenPlayAndHold("grab"))
+                .triggerableAnim("execute", RawAnimation.begin().thenPlay("execute"))
+                .triggerableAnim("transform", RawAnimation.begin().thenPlay("transform")));
     }
 
     @Override
