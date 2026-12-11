@@ -37,7 +37,12 @@ public class ScionHorde extends ScionEntity {
     }
 
     public static AttributeSupplier.Builder attributes() {
-        return scionAttributes(60, 0.23);
+        return scionAttributes(700, 0.23);
+    }
+
+    @Override
+    public ResourceLocation model() {
+        return new ResourceLocation(AbominationMod.ID, "geo/entity/abomination_scion_horde.geo.json");
     }
 
     @Override

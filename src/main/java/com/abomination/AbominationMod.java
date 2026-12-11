@@ -51,13 +51,13 @@ public class AbominationMod {
 
     public static final RegistryObject<EntityType<ScionSpitter>> SCION_SPITTER = ENTITIES.register("scion_of_the_spitter",
             () -> EntityType.Builder.of(ScionSpitter::new, MobCategory.MONSTER)
-                    .sized(0.9F, 1.8F).clientTrackingRange(10).build("scion_of_the_spitter"));
+                    .sized(1.8F, 3.6F).clientTrackingRange(10).build("scion_of_the_spitter"));
     public static final RegistryObject<EntityType<ScionBrute>> SCION_BRUTE = ENTITIES.register("scion_of_the_brute",
             () -> EntityType.Builder.of(ScionBrute::new, MobCategory.MONSTER)
-                    .sized(0.9F, 1.8F).clientTrackingRange(10).build("scion_of_the_brute"));
+                    .sized(1.8F, 3.6F).clientTrackingRange(10).build("scion_of_the_brute"));
     public static final RegistryObject<EntityType<ScionHorde>> SCION_HORDE = ENTITIES.register("scion_of_the_horde",
             () -> EntityType.Builder.of(ScionHorde::new, MobCategory.MONSTER)
-                    .sized(0.9F, 1.8F).clientTrackingRange(10).build("scion_of_the_horde"));
+                    .sized(1.8F, 3.6F).clientTrackingRange(10).build("scion_of_the_horde"));
 
     public static final RegistryObject<Item> SCION_SPITTER_EGG = ITEMS.register("scion_of_the_spitter_spawn_egg",
             () -> new ForgeSpawnEggItem(SCION_SPITTER, 0x2E7D32, 0x76FF03, new Item.Properties()));

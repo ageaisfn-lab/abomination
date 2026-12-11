@@ -39,7 +39,7 @@ public class ScionSpitter extends ScionEntity {
     }
 
     public static AttributeSupplier.Builder attributes() {
-        return scionAttributes(40, 0.25);
+        return scionAttributes(500, 0.25);
     }
 
     @Override

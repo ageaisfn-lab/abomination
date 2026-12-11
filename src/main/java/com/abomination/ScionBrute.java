@@ -47,8 +47,13 @@ public class ScionBrute extends ScionEntity {
     }
 
     public static AttributeSupplier.Builder attributes() {
-        return scionAttributes(100, 0.26)
+        return scionAttributes(1000, 0.26)
                 .add(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE, 0.6);
+    }
+
+    @Override
+    public ResourceLocation model() {
+        return new ResourceLocation(AbominationMod.ID, "geo/entity/abomination_scion_brute.geo.json");
     }
 
     @Override
@@ -84,7 +89,7 @@ public class ScionBrute extends ScionEntity {
         }
         LivingEntity target = getTarget();
         if (grabCooldown == 0 && cooldown == 0 && target instanceof ServerPlayer player && player.isAlive()
-                && !player.isCreative() && !player.isSpectator() && distanceToSqr(player) < 16) {
+                && !player.isCreative() && !player.isSpectator() && distanceToSqr(player) < 36) {
             held = player;
             player.stopRiding();
             grabTicks = GRAB_DURATION;
@@ -93,7 +98,7 @@ public class ScionBrute extends ScionEntity {
             playSound(SoundEvents.WARDEN_SONIC_CHARGE, 1.5F, 0.8F);
             return;
         }
-        if (cooldown == 0 && target != null && target.isAlive() && distanceToSqr(target) < 20) {
+        if (cooldown == 0 && target != null && target.isAlive() && distanceToSqr(target) < 45) {
             windup = STOMP_WINDUP;
             cooldown = STOMP_COOLDOWN;
             triggerAnim("attack", "stomp");
@@ -103,7 +108,7 @@ public class ScionBrute extends ScionEntity {
 
     private void stomp() {
         playSound(AbominationMod.sound("execute"), 1.2F, 0.8F);
-        for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(5))) {
+        for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(7))) {
             if (deal(p, 18)) {
                 p.push(0, 0.8, 0);
                 p.hurtMarked = true;
@@ -134,7 +139,7 @@ public class ScionBrute extends ScionEntity {
         holdStill();
         grabTicks--;
         double yaw = Math.toRadians(yBodyRot);
-        held.connection.teleport(getX() - Math.sin(yaw) * 1.6, getY() + 1.4, getZ() + Math.cos(yaw) * 1.6,
+        held.connection.teleport(getX() - Math.sin(yaw) * 2.6, getY() + 2.6, getZ() + Math.cos(yaw) * 2.6,
                 held.getYRot(), held.getXRot(), EnumSet.of(RelativeMovement.X_ROT, RelativeMovement.Y_ROT));
         held.fallDistance = 0;
         if (grabTicks == 15) {

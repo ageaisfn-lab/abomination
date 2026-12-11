@@ -59,13 +59,16 @@ public class ClientSetup {
         ScionModel() { super(new ResourceLocation(AbominationMod.ID, "abomination")); }
 
         @Override
+        public ResourceLocation getModelResource(T e) { return e.model(); }
+
+        @Override
         public ResourceLocation getTextureResource(T e) { return e.texture(); }
     }
 
     private static class ScionRenderer<T extends ScionEntity> extends GeoEntityRenderer<T> {
         ScionRenderer(EntityRendererProvider.Context context) {
             super(context, new ScionModel<>());
-            withScale(0.7F);
+            withScale(1.4F);
             addRenderLayer(new AutoGlowingGeoLayer<>(this));
         }
 

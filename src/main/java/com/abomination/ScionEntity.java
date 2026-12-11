@@ -25,7 +25,7 @@ import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * Shared base for the three Scions: small versions of the Abomination that reuse its model and animations.
+ * Shared base for the three Scions: smaller versions of the Abomination that reuse its animations (the Brute has its own model).
  * Each Scion is a Monster, so it spawns, targets players and despawns like a normal hostile mob.
  */
 public abstract class ScionEntity extends Monster implements GeoEntity {
@@ -44,6 +44,11 @@ public abstract class ScionEntity extends Monster implements GeoEntity {
 
     /** The texture this Scion is drawn with (client side). */
     public abstract ResourceLocation texture();
+
+    /** The geo model this Scion is drawn with. Scions without their own model borrow the boss's. */
+    public ResourceLocation model() {
+        return new ResourceLocation(AbominationMod.ID, "geo/entity/abomination.geo.json");
+    }
 
     /** True if this Scion should play the fast "run" animation instead of "walk". */
     protected boolean running() { return false; }
