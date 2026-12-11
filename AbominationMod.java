@@ -51,7 +51,10 @@ public class AbominationMod {
         SOUNDS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(ABOMINATION.get(), AbominationEntity.attributes().build()));
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(SPAWN_EGG.get());
+            if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+                e.accept(SPAWN_EGG.get());
+                e.accept(CHESTPLATE.get());
+            }
             if (e.getTabKey() == CreativeModeTabs.COMBAT) e.accept(CHESTPLATE.get());
         });
     }
