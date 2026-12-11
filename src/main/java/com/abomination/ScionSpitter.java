@@ -43,6 +43,11 @@ public class ScionSpitter extends ScionEntity {
     }
 
     @Override
+    public ResourceLocation model() {
+        return new ResourceLocation(AbominationMod.ID, "geo/entity/abomination_scion_spitter.geo.json");
+    }
+
+    @Override
     public ResourceLocation texture() { return TEXTURE; }
 
     @Override

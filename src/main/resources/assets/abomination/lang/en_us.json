@@ -13,5 +13,8 @@
   "entity.abomination.scion_of_the_horde": "Scion of the Horde",
   "item.abomination.scion_of_the_spitter_spawn_egg": "Scion of the Spitter Spawn Egg",
   "item.abomination.scion_of_the_brute_spawn_egg": "Scion of the Brute Spawn Egg",
-  "item.abomination.scion_of_the_horde_spawn_egg": "Scion of the Horde Spawn Egg"
+  "item.abomination.scion_of_the_horde_spawn_egg": "Scion of the Horde Spawn Egg",
+  "item.abomination.spitter_sword": "Spitter Sword",
+  "item.abomination.horde_skull": "Skull of the Horde",
+  "item.abomination.brute_hammer": "Brute Hammer"
 }

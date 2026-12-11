@@ -44,6 +44,10 @@ public class AbominationMod {
 
     public static final RegistryObject<Item> CHESTPLATE = ITEMS.register("rotten_chestplate", RottenChestplate::new);
 
+    public static final RegistryObject<Item> SPITTER_SWORD = ITEMS.register("spitter_sword", SpitterSword::new);
+    public static final RegistryObject<Item> HORDE_SKULL = ITEMS.register("horde_skull", HordeSkull::new);
+    public static final RegistryObject<Item> BRUTE_HAMMER = ITEMS.register("brute_hammer", BruteHammer::new);
+
     public static final RegistryObject<EntityType<AbominationBolt>> BOLT = ENTITIES.register("abomination_bolt",
             () -> EntityType.Builder.<AbominationBolt>of(AbominationBolt::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(10).updateInterval(1).noSave().fireImmune()
@@ -108,8 +112,14 @@ public class AbominationMod {
                 e.accept(TOTEM.get());
                 e.accept(SHIELD.get());
                 e.accept(PICKAXE.get());
+                e.accept(SPITTER_SWORD.get());
+                e.accept(HORDE_SKULL.get());
+                e.accept(BRUTE_HAMMER.get());
             }
             if (e.getTabKey() == CreativeModeTabs.COMBAT) {
+                e.accept(SPITTER_SWORD.get());
+                e.accept(HORDE_SKULL.get());
+                e.accept(BRUTE_HAMMER.get());
                 e.accept(CHESTPLATE.get());
                 e.accept(TOTEM.get());
                 e.accept(SHIELD.get());

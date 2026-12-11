@@ -11,7 +11,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
@@ -58,6 +60,13 @@ public class AbominationBolt extends Projectile {
 
     @Override
     protected boolean canHitEntity(Entity entity) {
+        Entity owner = getOwner();
+        if (owner instanceof Player shooter) {
+            // Fired from the Spitter Sword: hits mobs, but never the shooter, their allies or pets.
+            if (!super.canHitEntity(entity) || entity == shooter || entity.isAlliedTo(shooter)) return false;
+            if (entity instanceof TamableAnimal pet && pet.isTame()) return false;
+            return !(entity instanceof Player other) || shooter.canHarmPlayer(other);
+        }
         // Passes through his own zombies and other monsters, hits players and everything else.
         return super.canHitEntity(entity) && !(entity instanceof Monster);
     }
@@ -100,7 +109,8 @@ public class AbominationBolt extends Projectile {
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
         Entity owner = getOwner();
-        result.getEntity().hurt(damageSources().mobProjectile(this, owner instanceof LivingEntity le ? le : null), damage);
+        result.getEntity().hurt(owner instanceof Player shooter ? damageSources().thrown(this, shooter)
+                : damageSources().mobProjectile(this, owner instanceof LivingEntity le ? le : null), damage);
         impact();
     }
 

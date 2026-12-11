@@ -3,7 +3,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 group = 'com.abomination'
-version = '0.9.1'
+version = '0.9.2'
 base { archivesName = 'abomination' }
 java { toolchain.languageVersion = JavaLanguageVersion.of(17) }
 minecraft { mappings channel: 'official', version: '1.20.1' }
