@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "abomination:spitter_sword"
+    },
+    {
+      "item": "abomination:spitter_orb"
+    }
+  ],
+  "result": {
+    "item": "abomination:upgraded_spitter_sword"
+  }
+}
