@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All Rights Reserved"
 [[mods]]
 modId="abomination"
-version="0.4.1"
+version="0.5.0"
 displayName="The Abomination"
 [[dependencies.abomination]]
 modId="geckolib"
