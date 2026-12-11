@@ -45,8 +45,8 @@ import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class AbominationEntity extends Monster implements GeoEntity {
-    // Vanilla caps max health at 1024, so 1000 HP taking 40% damage equals 2500 effective HP.
-    private static final float DAMAGE_TAKEN = 0.4F;
+    // Vanilla caps max health at 1024, so 1000 HP taking 25% damage equals 4000 effective HP.
+    private static final float DAMAGE_TAKEN = 0.25F;
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
     private static final RawAnimation SWIPE = RawAnimation.begin().thenPlay("swipe");
@@ -75,8 +75,8 @@ public class AbominationEntity extends Monster implements GeoEntity {
     private int diveCooldown = 100;
 
     // Phase thresholds (fraction of max health) and damage multipliers.
-    private static final float PHASE3_AT = 0.4F;
-    private static final float PHASE4_AT = 0.2F;
+    private static final float PHASE3_AT = 0.5F;
+    private static final float PHASE4_AT = 0.25F;
     private static final double HOVER_HEIGHT = 12;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);

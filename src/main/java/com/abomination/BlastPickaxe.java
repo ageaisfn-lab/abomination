@@ -27,8 +27,13 @@ public class BlastPickaxe extends PickaxeItem {
     private static boolean mining; // stops the extra blocks from triggering another 3x3
 
     public BlastPickaxe() {
-        super(Tiers.NETHERITE, 1, -2.8F, new Item.Properties().fireResistant().rarity(Rarity.EPIC));
+        super(Tiers.NETHERITE, 1, -2.8F, new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC));
     }
+
+    // Unbreakable: never takes tool damage.
+    @Override public boolean canBeDepleted() { return false; }
+    @Override public boolean isDamageable(ItemStack stack) { return false; }
+    @Override public int getMaxDamage(ItemStack stack) { return 0; }
 
     @Override
     public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {

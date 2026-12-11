@@ -33,13 +33,13 @@ public class AbominationShield extends ShieldItem {
     private static final String READY_AT = "abomination_shield_ready_at";
 
     public AbominationShield() {
-        super(new Item.Properties().durability(2500).rarity(Rarity.EPIC).fireResistant());
+        super(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
-    @Override
-    public boolean isValidRepairItem(ItemStack stack, ItemStack repair) {
-        return repair.is(Items.NETHERITE_INGOT);
-    }
+    // Unbreakable: never takes damage from blocking.
+    @Override public boolean canBeDepleted() { return false; }
+    @Override public boolean isDamageable(ItemStack stack) { return false; }
+    @Override public int getMaxDamage(ItemStack stack) { return 0; }
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
