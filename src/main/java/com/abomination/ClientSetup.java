@@ -54,6 +54,25 @@ public class ClientSetup {
         protected float getDeathMaxRotation(AbominationEntity entity) { return 0; }
     }
 
+    /** Scions reuse the Abomination's model and animations; only the texture differs. */
+    private static class ScionModel<T extends ScionEntity> extends DefaultedEntityGeoModel<T> {
+        ScionModel() { super(new ResourceLocation(AbominationMod.ID, "abomination")); }
+
+        @Override
+        public ResourceLocation getTextureResource(T e) { return e.texture(); }
+    }
+
+    private static class ScionRenderer<T extends ScionEntity> extends GeoEntityRenderer<T> {
+        ScionRenderer(EntityRendererProvider.Context context) {
+            super(context, new ScionModel<>());
+            withScale(0.7F);
+            addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        }
+
+        @Override
+        protected float getDeathMaxRotation(T entity) { return 0; }
+    }
+
     /** Zombie model that raises its arms while attacking, like the vanilla one. */
     private static class AllyModel extends HumanoidModel<AllyZombie> {
         AllyModel(ModelPart root) { super(root); }
@@ -109,6 +128,9 @@ public class ClientSetup {
         event.registerEntityRenderer(AbominationMod.ABOMINATION.get(), context ->
                 new Renderer(context));
         event.registerEntityRenderer(AbominationMod.ALLY_ZOMBIE.get(), AllyRenderer::new);
+        event.registerEntityRenderer(AbominationMod.SCION_SPITTER.get(), context -> new ScionRenderer<>(context));
+        event.registerEntityRenderer(AbominationMod.SCION_BRUTE.get(), context -> new ScionRenderer<>(context));
+        event.registerEntityRenderer(AbominationMod.SCION_HORDE.get(), context -> new ScionRenderer<>(context));
         // The bolt is drawn entirely with particles (see AbominationBolt), so it needs no model.
         event.registerEntityRenderer(AbominationMod.BOLT.get(), NoopRenderer::new);
     }

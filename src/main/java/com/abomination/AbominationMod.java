@@ -3,6 +3,9 @@ package com.abomination;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -46,6 +49,23 @@ public class AbominationMod {
                     .sized(0.6F, 0.6F).clientTrackingRange(10).updateInterval(1).noSave().fireImmune()
                     .build("abomination_bolt"));
 
+    public static final RegistryObject<EntityType<ScionSpitter>> SCION_SPITTER = ENTITIES.register("scion_of_the_spitter",
+            () -> EntityType.Builder.of(ScionSpitter::new, MobCategory.MONSTER)
+                    .sized(0.9F, 1.8F).clientTrackingRange(10).build("scion_of_the_spitter"));
+    public static final RegistryObject<EntityType<ScionBrute>> SCION_BRUTE = ENTITIES.register("scion_of_the_brute",
+            () -> EntityType.Builder.of(ScionBrute::new, MobCategory.MONSTER)
+                    .sized(0.9F, 1.8F).clientTrackingRange(10).build("scion_of_the_brute"));
+    public static final RegistryObject<EntityType<ScionHorde>> SCION_HORDE = ENTITIES.register("scion_of_the_horde",
+            () -> EntityType.Builder.of(ScionHorde::new, MobCategory.MONSTER)
+                    .sized(0.9F, 1.8F).clientTrackingRange(10).build("scion_of_the_horde"));
+
+    public static final RegistryObject<Item> SCION_SPITTER_EGG = ITEMS.register("scion_of_the_spitter_spawn_egg",
+            () -> new ForgeSpawnEggItem(SCION_SPITTER, 0x2E7D32, 0x76FF03, new Item.Properties()));
+    public static final RegistryObject<Item> SCION_BRUTE_EGG = ITEMS.register("scion_of_the_brute_spawn_egg",
+            () -> new ForgeSpawnEggItem(SCION_BRUTE, 0x7F1D1D, 0xFF5252, new Item.Properties()));
+    public static final RegistryObject<Item> SCION_HORDE_EGG = ITEMS.register("scion_of_the_horde_spawn_egg",
+            () -> new ForgeSpawnEggItem(SCION_HORDE, 0x4A2C7A, 0xB388FF, new Item.Properties()));
+
     // The original vanilla sounds (Warden, Ravager and explosion sounds).
     public static SoundEvent sound(String name) {
         return switch (name) {
@@ -66,10 +86,24 @@ public class AbominationMod {
         bus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(ABOMINATION.get(), AbominationEntity.attributes().build());
             e.put(ALLY_ZOMBIE.get(), AllyZombie.attributes().build());
+            e.put(SCION_SPITTER.get(), ScionSpitter.attributes().build());
+            e.put(SCION_BRUTE.get(), ScionBrute.attributes().build());
+            e.put(SCION_HORDE.get(), ScionHorde.attributes().build());
+        });
+        bus.addListener((SpawnPlacementRegisterEvent e) -> {
+            e.register(SCION_SPITTER.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    ScionEntity::checkScionSpawn, SpawnPlacementRegisterEvent.Operation.REPLACE);
+            e.register(SCION_BRUTE.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    ScionEntity::checkScionSpawn, SpawnPlacementRegisterEvent.Operation.REPLACE);
+            e.register(SCION_HORDE.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    ScionEntity::checkScionSpawn, SpawnPlacementRegisterEvent.Operation.REPLACE);
         });
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
                 e.accept(SPAWN_EGG.get());
+                e.accept(SCION_SPITTER_EGG.get());
+                e.accept(SCION_BRUTE_EGG.get());
+                e.accept(SCION_HORDE_EGG.get());
                 e.accept(CHESTPLATE.get());
                 e.accept(TOTEM.get());
                 e.accept(SHIELD.get());

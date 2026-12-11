@@ -7,5 +7,11 @@
   "entity.abomination.ally_zombie": "Allied Zombie",
   "item.abomination.abomination_shield": "Abomination Shield",
   "item.abomination.blast_pickaxe": "Blast Pickaxe",
-  "death.attack.abomination_slam": "%1$s was crushed by %2$s"
+  "death.attack.abomination_slam": "%1$s was crushed by %2$s",
+  "entity.abomination.scion_of_the_spitter": "Scion of the Spitter",
+  "entity.abomination.scion_of_the_brute": "Scion of the Brute",
+  "entity.abomination.scion_of_the_horde": "Scion of the Horde",
+  "item.abomination.scion_of_the_spitter_spawn_egg": "Scion of the Spitter Spawn Egg",
+  "item.abomination.scion_of_the_brute_spawn_egg": "Scion of the Brute Spawn Egg",
+  "item.abomination.scion_of_the_horde_spawn_egg": "Scion of the Horde Spawn Egg"
 }
