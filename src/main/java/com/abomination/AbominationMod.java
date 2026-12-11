@@ -29,6 +29,12 @@ public class AbominationMod {
     public static final RegistryObject<Item> SPAWN_EGG = ITEMS.register("abomination_spawn_egg",
             () -> new ForgeSpawnEggItem(ABOMINATION, 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
 
+    public static final RegistryObject<Item> TOTEM = ITEMS.register("totem_of_the_undying", TotemOfTheUndying::new);
+
+    public static final RegistryObject<EntityType<AllyZombie>> ALLY_ZOMBIE = ENTITIES.register("ally_zombie",
+            () -> EntityType.Builder.of(AllyZombie::new, MobCategory.CREATURE)
+                    .sized(0.6F, 1.95F).clientTrackingRange(8).build("ally_zombie"));
+
     public static final RegistryObject<Item> CHESTPLATE = ITEMS.register("rotten_chestplate", RottenChestplate::new);
 
     public static final RegistryObject<EntityType<AbominationBolt>> BOLT = ENTITIES.register("abomination_bolt",
@@ -53,13 +59,20 @@ public class AbominationMod {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
         ITEMS.register(bus);
-        bus.addListener((EntityAttributeCreationEvent e) -> e.put(ABOMINATION.get(), AbominationEntity.attributes().build()));
+        bus.addListener((EntityAttributeCreationEvent e) -> {
+            e.put(ABOMINATION.get(), AbominationEntity.attributes().build());
+            e.put(ALLY_ZOMBIE.get(), AllyZombie.attributes().build());
+        });
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
                 e.accept(SPAWN_EGG.get());
                 e.accept(CHESTPLATE.get());
+                e.accept(TOTEM.get());
             }
-            if (e.getTabKey() == CreativeModeTabs.COMBAT) e.accept(CHESTPLATE.get());
+            if (e.getTabKey() == CreativeModeTabs.COMBAT) {
+                e.accept(CHESTPLATE.get());
+                e.accept(TOTEM.get());
+            }
         });
     }
 }
