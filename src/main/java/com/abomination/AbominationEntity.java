@@ -1,6 +1,8 @@
 package com.abomination;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -14,7 +16,6 @@ import java.util.EnumSet;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
@@ -51,6 +52,12 @@ public class AbominationEntity extends Monster implements GeoEntity {
             SynchedEntityData.defineId(AbominationEntity.class, EntityDataSerializers.BOOLEAN);
     private static final RawAnimation RUN = RawAnimation.begin().thenLoop("run");
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
+    private static final EntityDataAccessor<Boolean> MUTATED =
+            SynchedEntityData.defineId(AbominationEntity.class, EntityDataSerializers.BOOLEAN);
+    private String attack = "swipe";
+    private int leapTicks;
+    private int hordeTicks;
+    private int hurtAnimCooldown;
     private ServerPlayer held;
     private int grabTicks;
     private int grabCooldown = 100;
@@ -61,11 +68,10 @@ public class AbominationEntity extends Monster implements GeoEntity {
             BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
     private int cooldown;
     private int windup;
-    private boolean stomping;
 
     public AbominationEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
-        xpReward = 500;
+        xpReward = 2000;
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -98,10 +104,23 @@ public class AbominationEntity extends Monster implements GeoEntity {
         // 3 effective HP per second
         if (tickCount % 20 == 0 && isAlive()) heal(3 * DAMAGE_TAKEN);
         if (!isAlive()) return;
-        if (!entityData.get(PHASE3) && getHealth() <= getMaxHealth() * 0.3F) startPhase3();
+        if (!entityData.get(PHASE3) && getHealth() <= getMaxHealth() * 0.4F) startPhase3();
         if (transformTicks > 0) {
-            transformTicks--;
+            if (--transformTicks == 30) entityData.set(MUTATED, true);
             holdStill();
+            return;
+        }
+        if (getTarget() != null && transformTicks == 0 && ++hordeTicks >= 1200) {
+            hordeTicks = 0;
+            summonHorde();
+        }
+        if (hurtAnimCooldown > 0) hurtAnimCooldown--;
+        if (leapTicks > 0) {
+            if (--leapTicks < 32 && onGround() || leapTicks == 0) {
+                leapTicks = 0;
+                playSound(AbominationMod.sound("execute"), 2F, 0.8F);
+                areaHit(4, 16, false);
+            }
             return;
         }
         if (grabTicks > 0) {
@@ -122,16 +141,80 @@ public class AbominationEntity extends Monster implements GeoEntity {
             grabTicks = 50;
             grabCooldown = entityData.get(PHASE3) ? 240 : 400;
             triggerAnim("attack", "grab");
-            playSound(SoundEvents.WARDEN_SONIC_CHARGE, 2F, 0.6F);
+            playSound(AbominationMod.sound("attack"), 2F, 0.6F);
             return;
         }
-        if (cooldown == 0 && target != null && target.isAlive() && distanceToSqr(target) < 20) {
-            stomping = random.nextInt(3) == 0;
-            triggerAnim("attack", stomping ? "stomp" : "swipe");
-            playSound(stomping ? SoundEvents.WARDEN_ROAR : SoundEvents.WARDEN_ATTACK_IMPACT, 2F, 0.7F);
-            windup = stomping ? 16 : 8;
-            cooldown = (stomping ? 70 : 35) * (entityData.get(PHASE3) ? 2 : 3) / 3;
+        if (cooldown == 0 && target != null && target.isAlive()) {
+            double d = distanceToSqr(target);
+            boolean p3 = entityData.get(PHASE3);
+            if (p3 && d > 36 && d < 400 && onGround()) {
+                double dx = target.getX() - getX(), dz = target.getZ() - getZ();
+                setDeltaMovement(dx * 0.11, 0.8, dz * 0.11);
+                hasImpulse = true;
+                leapTicks = 40;
+                cooldown = 100;
+                triggerAnim("attack", "leap");
+                playSound(AbominationMod.sound("roar"), 2F, 1.2F);
+            } else if (p3 && d < 100 && random.nextInt(3) == 0) {
+                begin("soulwave", 24, 90);
+            } else if (d < 8 && random.nextBoolean()) {
+                begin("bite", 7, 30);
+            } else if (d < 20) {
+                if (random.nextInt(3) == 0) begin("stomp", 16, 70);
+                else begin("swipe", 8, 35);
+            }
         }
+    }
+
+    private void begin(String name, int delay, int wait) {
+        attack = name;
+        windup = delay;
+        cooldown = entityData.get(PHASE3) ? wait * 2 / 3 : wait;
+        triggerAnim("attack", name);
+        playSound(AbominationMod.sound("attack"), 2F, 1F);
+    }
+
+    private void areaHit(double radius, float damage, boolean jumpable) {
+        for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(radius))) {
+            if (jumpable && !p.onGround()) continue;
+            if (deal(p, damage)) {
+                p.push(0, 0.8, 0);
+                p.hurtMarked = true;
+            }
+        }
+    }
+
+    private boolean deal(LivingEntity victim, float base) {
+        return victim.hurt(damageSources().mobAttack(this), base * 1.25F);
+    }
+
+    private void summonHorde() {
+        ServerLevel server = (ServerLevel) level();
+        int spawned = 0;
+        for (int attempt = 0; attempt < 300 && spawned < 30; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double radius = 3 + Math.sqrt(random.nextDouble()) * 37;
+            BlockPos start = BlockPos.containing(getX() + Math.cos(angle) * radius, getY() + 8,
+                    getZ() + Math.sin(angle) * radius);
+            if (!server.isLoaded(start)) continue;
+            for (int down = 0; down < 20; down++) {
+                BlockPos pos = start.below(down);
+                if (server.getBlockState(pos.below()).isFaceSturdy(server, pos.below(), Direction.UP)
+                        && server.getBlockState(pos).getCollisionShape(server, pos).isEmpty()
+                        && server.getBlockState(pos.above()).getCollisionShape(server, pos.above()).isEmpty()
+                        && server.getFluidState(pos).isEmpty()) {
+                    if (EntityType.ZOMBIE.spawn(server, pos, MobSpawnType.MOB_SUMMONED) != null) spawned++;
+                    break;
+                }
+            }
+        }
+        playSound(AbominationMod.sound("roar"), 4F, 0.7F);
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(source, looting, recentlyHit);
+        spawnAtLocation(AbominationMod.CHESTPLATE.get());
     }
 
     private void holdStill() {
@@ -143,11 +226,12 @@ public class AbominationEntity extends Monster implements GeoEntity {
         entityData.set(PHASE3, true);
         releaseGrab();
         windup = 0;
+        leapTicks = 0;
         transformTicks = 60;
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.36);
         updateBar();
         triggerAnim("attack", "transform");
-        playSound(SoundEvents.WARDEN_ROAR, 4F, 0.5F);
+        playSound(AbominationMod.sound("transform"), 4F, 0.5F);
         ((ServerLevel) level()).sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 2, getZ(), 150, 1.5, 2, 1.5, 0.1);
     }
 
@@ -176,13 +260,13 @@ public class AbominationEntity extends Monster implements GeoEntity {
         held.fallDistance = 0;
         if (grabTicks == 15) {
             triggerAnim("attack", "execute");
-            playSound(SoundEvents.WARDEN_ROAR, 3F, 0.8F);
+            playSound(AbominationMod.sound("roar"), 3F, 0.8F);
         }
         if (grabTicks == 0) {
-            held.hurt(damageSources().mobAttack(this), 20);
+            deal(held, 20);
             held.push(-Math.sin(yaw) * 1.5, 0.6, Math.cos(yaw) * 1.5);
             held.hurtMarked = true;
-            playSound(SoundEvents.GENERIC_EXPLODE, 2F, 0.5F);
+            playSound(AbominationMod.sound("execute"), 2F, 0.5F);
             cooldown = 40;
             releaseGrab();
         }
@@ -192,6 +276,7 @@ public class AbominationEntity extends Monster implements GeoEntity {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(PHASE3, false);
+        entityData.define(MUTATED, false);
     }
 
     @Override
@@ -203,7 +288,12 @@ public class AbominationEntity extends Monster implements GeoEntity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (transformTicks > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
-        return super.hurt(source, amount);
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !level().isClientSide() && isAlive() && hurtAnimCooldown == 0) {
+            triggerAnim("hurt", "flinch");
+            hurtAnimCooldown = 15;
+        }
+        return hurt;
     }
 
     @Override
@@ -215,19 +305,34 @@ public class AbominationEntity extends Monster implements GeoEntity {
     }
 
     private void strike() {
-        if (stomping) {
-            playSound(SoundEvents.GENERIC_EXPLODE, 1.5F, 0.6F);
-            for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(5))) {
-                if (p.hurt(damageSources().mobAttack(this), 18)) {
-                    p.push(0, 0.8, 0);
-                    p.hurtMarked = true;
+        ServerLevel server = (ServerLevel) level();
+        if (attack.equals("stomp")) {
+            playSound(AbominationMod.sound("execute"), 2F, 1F);
+            areaHit(5, 18, false);
+        } else if (attack.equals("soulwave")) {
+            playSound(AbominationMod.sound("roar"), 3F, 0.8F);
+            for (int i = 0; i < 90; i++) {
+                double angle = Math.PI * 2 * i / 90;
+                for (int r = 3; r <= 9; r += 3) {
+                    server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX() + Math.cos(angle) * r,
+                            getY() + 0.2, getZ() + Math.sin(angle) * r, 1, 0, 0, 0, 0);
                 }
             }
+            areaHit(9, 14, true);
         } else {
             LivingEntity target = getTarget();
-            if (target != null && distanceToSqr(target) < 24) doHurtTarget(target);
+            if (target != null && distanceToSqr(target) < 24) {
+                deal(target, attack.equals("bite") ? 10 : 14);
+            }
         }
     }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    public boolean isMutated() { return entityData.get(MUTATED); }
 
     @Override
     protected void actuallyHurt(DamageSource source, float amount) {
@@ -257,30 +362,38 @@ public class AbominationEntity extends Monster implements GeoEntity {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(PHASE3, tag.getBoolean("Phase3"));
+        entityData.set(MUTATED, tag.getBoolean("Phase3"));
         updateBar();
     }
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        playSound(SoundEvents.RAVAGER_STEP, 1.5F, 0.6F);
+        playSound(AbominationMod.sound("step"), 1.5F, 0.6F);
     }
 
     @Override
-    protected SoundEvent getAmbientSound() { return SoundEvents.WARDEN_AMBIENT; }
+    protected SoundEvent getAmbientSound() { return AbominationMod.sound("idle"); }
 
     @Override
-    protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.WARDEN_HURT; }
+    protected SoundEvent getHurtSound(DamageSource source) { return AbominationMod.sound("hurt"); }
 
     @Override
-    protected SoundEvent getDeathSound() { return SoundEvents.WARDEN_DEATH; }
+    protected SoundEvent getDeathSound() { return AbominationMod.sound("death"); }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "move", 5,
                 state -> state.setAndContinue(isDeadOrDying() ? DEATH
                         : !state.isMoving() ? IDLE : entityData.get(PHASE3) ? RUN : WALK)));
+        controllers.add(new AnimationController<>(this, "hurt", 1, state -> PlayState.STOP)
+                .triggerableAnim("flinch", RawAnimation.begin().thenPlay("flinch")));
+        controllers.add(new AnimationController<>(this, "extra", 5, state -> isMutated() && isAlive()
+                ? state.setAndContinue(RawAnimation.begin().thenLoop("writhe")) : PlayState.STOP));
         controllers.add(new AnimationController<>(this, "attack", 2, state -> PlayState.STOP)
                 .triggerableAnim("swipe", SWIPE)
+                .triggerableAnim("bite", RawAnimation.begin().thenPlay("bite"))
+                .triggerableAnim("soulwave", RawAnimation.begin().thenPlay("soulwave"))
+                .triggerableAnim("leap", RawAnimation.begin().thenPlay("leap"))
                 .triggerableAnim("stomp", STOMP)
                 .triggerableAnim("grab", RawAnimation.begin().thenPlayAndHold("grab"))
                 .triggerableAnim("execute", RawAnimation.begin().thenPlay("execute"))

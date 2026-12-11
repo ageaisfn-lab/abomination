@@ -12,9 +12,26 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 @Mod.EventBusSubscriber(modid = AbominationMod.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
+    private static class Model extends DefaultedEntityGeoModel<AbominationEntity> {
+        private static final ResourceLocation P3_MODEL = new ResourceLocation(AbominationMod.ID, "geo/entity/abomination_p3.geo.json");
+        private static final ResourceLocation P3_TEXTURE = new ResourceLocation(AbominationMod.ID, "textures/entity/abomination_p3.png");
+
+        Model() { super(new ResourceLocation(AbominationMod.ID, "abomination")); }
+
+        @Override
+        public ResourceLocation getModelResource(AbominationEntity e) {
+            return e.isMutated() ? P3_MODEL : super.getModelResource(e);
+        }
+
+        @Override
+        public ResourceLocation getTextureResource(AbominationEntity e) {
+            return e.isMutated() ? P3_TEXTURE : super.getTextureResource(e);
+        }
+    }
+
     private static class Renderer extends GeoEntityRenderer<AbominationEntity> {
         Renderer(EntityRendererProvider.Context context) {
-            super(context, new DefaultedEntityGeoModel<>(new ResourceLocation(AbominationMod.ID, "abomination")));
+            super(context, new Model());
             withScale(1.5F);
             addRenderLayer(new AutoGlowingGeoLayer<>(this));
         }
