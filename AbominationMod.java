@@ -31,6 +31,8 @@ public class AbominationMod {
     public static final RegistryObject<Item> SPAWN_EGG = ITEMS.register("abomination_spawn_egg",
             () -> new ForgeSpawnEggItem(ABOMINATION, 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
 
+    public static final RegistryObject<Item> CHESTPLATE = ITEMS.register("rotten_chestplate", RottenChestplate::new);
+
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, ID);
     private static final Map<String, RegistryObject<SoundEvent>> SOUND_MAP = new HashMap<>();
     static {
@@ -50,6 +52,7 @@ public class AbominationMod {
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(ABOMINATION.get(), AbominationEntity.attributes().build()));
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(SPAWN_EGG.get());
+            if (e.getTabKey() == CreativeModeTabs.COMBAT) e.accept(CHESTPLATE.get());
         });
     }
 }

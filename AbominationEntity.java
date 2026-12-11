@@ -1,6 +1,8 @@
 package com.abomination;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -54,6 +56,7 @@ public class AbominationEntity extends Monster implements GeoEntity {
             SynchedEntityData.defineId(AbominationEntity.class, EntityDataSerializers.BOOLEAN);
     private String attack = "swipe";
     private int leapTicks;
+    private int hordeTicks;
     private int hurtAnimCooldown;
     private ServerPlayer held;
     private int grabTicks;
@@ -68,7 +71,7 @@ public class AbominationEntity extends Monster implements GeoEntity {
 
     public AbominationEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
-        xpReward = 500;
+        xpReward = 2000;
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -101,11 +104,15 @@ public class AbominationEntity extends Monster implements GeoEntity {
         // 3 effective HP per second
         if (tickCount % 20 == 0 && isAlive()) heal(3 * DAMAGE_TAKEN);
         if (!isAlive()) return;
-        if (!entityData.get(PHASE3) && getHealth() <= getMaxHealth() * 0.3F) startPhase3();
+        if (!entityData.get(PHASE3) && getHealth() <= getMaxHealth() * 0.4F) startPhase3();
         if (transformTicks > 0) {
             if (--transformTicks == 30) entityData.set(MUTATED, true);
             holdStill();
             return;
+        }
+        if (getTarget() != null && transformTicks == 0 && ++hordeTicks >= 1200) {
+            hordeTicks = 0;
+            summonHorde();
         }
         if (hurtAnimCooldown > 0) hurtAnimCooldown--;
         if (leapTicks > 0) {
@@ -170,11 +177,44 @@ public class AbominationEntity extends Monster implements GeoEntity {
     private void areaHit(double radius, float damage, boolean jumpable) {
         for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(radius))) {
             if (jumpable && !p.onGround()) continue;
-            if (p.hurt(damageSources().mobAttack(this), damage)) {
+            if (deal(p, damage)) {
                 p.push(0, 0.8, 0);
                 p.hurtMarked = true;
             }
         }
+    }
+
+    private boolean deal(LivingEntity victim, float base) {
+        return victim.hurt(damageSources().mobAttack(this), base * 1.25F);
+    }
+
+    private void summonHorde() {
+        ServerLevel server = (ServerLevel) level();
+        int spawned = 0;
+        for (int attempt = 0; attempt < 300 && spawned < 30; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double radius = 3 + Math.sqrt(random.nextDouble()) * 37;
+            BlockPos start = BlockPos.containing(getX() + Math.cos(angle) * radius, getY() + 8,
+                    getZ() + Math.sin(angle) * radius);
+            if (!server.isLoaded(start)) continue;
+            for (int down = 0; down < 20; down++) {
+                BlockPos pos = start.below(down);
+                if (server.getBlockState(pos.below()).isFaceSturdy(server, pos.below(), Direction.UP)
+                        && server.getBlockState(pos).getCollisionShape(server, pos).isEmpty()
+                        && server.getBlockState(pos.above()).getCollisionShape(server, pos.above()).isEmpty()
+                        && server.getFluidState(pos).isEmpty()) {
+                    if (EntityType.ZOMBIE.spawn(server, pos, MobSpawnType.MOB_SUMMONED) != null) spawned++;
+                    break;
+                }
+            }
+        }
+        playSound(AbominationMod.sound("roar"), 4F, 0.7F);
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(source, looting, recentlyHit);
+        spawnAtLocation(AbominationMod.CHESTPLATE.get());
     }
 
     private void holdStill() {
@@ -223,7 +263,7 @@ public class AbominationEntity extends Monster implements GeoEntity {
             playSound(AbominationMod.sound("roar"), 3F, 0.8F);
         }
         if (grabTicks == 0) {
-            held.hurt(damageSources().mobAttack(this), 20);
+            deal(held, 20);
             held.push(-Math.sin(yaw) * 1.5, 0.6, Math.cos(yaw) * 1.5);
             held.hurtMarked = true;
             playSound(AbominationMod.sound("execute"), 2F, 0.5F);
@@ -282,7 +322,7 @@ public class AbominationEntity extends Monster implements GeoEntity {
         } else {
             LivingEntity target = getTarget();
             if (target != null && distanceToSqr(target) < 24) {
-                target.hurt(damageSources().mobAttack(this), attack.equals("bite") ? 10 : 14);
+                deal(target, attack.equals("bite") ? 10 : 14);
             }
         }
     }
