@@ -38,6 +38,12 @@ public class AbominationMod {
             () -> EntityType.Builder.of(AllyZombie::new, MobCategory.CREATURE)
                     .sized(0.6F, 1.95F).clientTrackingRange(8).build("ally_zombie"));
 
+    public static final RegistryObject<EntityType<EliteAllyZombie>> ELITE_ALLY_ZOMBIE = ENTITIES.register("elite_ally_zombie",
+            () -> EntityType.Builder.of(EliteAllyZombie::new, MobCategory.CREATURE)
+                    .sized(0.66F, 2.15F).clientTrackingRange(8).build("elite_ally_zombie"));
+    public static final RegistryObject<Item> UPGRADED_HORDE_SKULL =
+            ITEMS.register("upgraded_horde_skull", UpgradedHordeSkull::new);
+
     public static final RegistryObject<Item> SHIELD = ITEMS.register("abomination_shield", AbominationShield::new);
 
     public static final RegistryObject<Item> PICKAXE = ITEMS.register("blast_pickaxe", BlastPickaxe::new);
@@ -45,8 +51,26 @@ public class AbominationMod {
     public static final RegistryObject<Item> CHESTPLATE = ITEMS.register("rotten_chestplate", RottenChestplate::new);
 
     public static final RegistryObject<Item> SPITTER_SWORD = ITEMS.register("spitter_sword", SpitterSword::new);
+    public static final RegistryObject<Item> UPGRADED_SPITTER_SWORD =
+            ITEMS.register("upgraded_spitter_sword", UpgradedSpitterSword::new);
     public static final RegistryObject<Item> HORDE_SKULL = ITEMS.register("horde_skull", HordeSkull::new);
     public static final RegistryObject<Item> BRUTE_HAMMER = ITEMS.register("brute_hammer", BruteHammer::new);
+    public static final RegistryObject<Item> UPGRADED_BRUTE_HAMMER =
+            ITEMS.register("upgraded_brute_hammer", UpgradedBruteHammer::new);
+
+    // Upgrade orbs: dropped by the Abomination, combined with the matching weapon to upgrade it.
+    public static final RegistryObject<Item> HORDE_ORB = ITEMS.register("horde_orb", () -> orb());
+    public static final RegistryObject<Item> BRUTE_ORB = ITEMS.register("brute_orb", () -> orb());
+    public static final RegistryObject<Item> SPITTER_ORB = ITEMS.register("spitter_orb", () -> orb());
+
+    private static Item orb() {
+        return new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)) {
+            @Override
+            public boolean isFoil(net.minecraft.world.item.ItemStack stack) {
+                return true;
+            }
+        };
+    }
 
     public static final RegistryObject<EntityType<AbominationBolt>> BOLT = ENTITIES.register("abomination_bolt",
             () -> EntityType.Builder.<AbominationBolt>of(AbominationBolt::new, MobCategory.MISC)
@@ -90,6 +114,7 @@ public class AbominationMod {
         bus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(ABOMINATION.get(), AbominationEntity.attributes().build());
             e.put(ALLY_ZOMBIE.get(), AllyZombie.attributes().build());
+            e.put(ELITE_ALLY_ZOMBIE.get(), EliteAllyZombie.eliteAttributes().build());
             e.put(SCION_SPITTER.get(), ScionSpitter.attributes().build());
             e.put(SCION_BRUTE.get(), ScionBrute.attributes().build());
             e.put(SCION_HORDE.get(), ScionHorde.attributes().build());
@@ -113,16 +138,28 @@ public class AbominationMod {
                 e.accept(SHIELD.get());
                 e.accept(PICKAXE.get());
                 e.accept(SPITTER_SWORD.get());
+                e.accept(UPGRADED_SPITTER_SWORD.get());
                 e.accept(HORDE_SKULL.get());
+                e.accept(UPGRADED_HORDE_SKULL.get());
                 e.accept(BRUTE_HAMMER.get());
+                e.accept(UPGRADED_BRUTE_HAMMER.get());
+                e.accept(HORDE_ORB.get());
+                e.accept(BRUTE_ORB.get());
+                e.accept(SPITTER_ORB.get());
             }
             if (e.getTabKey() == CreativeModeTabs.COMBAT) {
                 e.accept(SPITTER_SWORD.get());
+                e.accept(UPGRADED_SPITTER_SWORD.get());
                 e.accept(HORDE_SKULL.get());
+                e.accept(UPGRADED_HORDE_SKULL.get());
                 e.accept(BRUTE_HAMMER.get());
+                e.accept(UPGRADED_BRUTE_HAMMER.get());
                 e.accept(CHESTPLATE.get());
                 e.accept(TOTEM.get());
                 e.accept(SHIELD.get());
+                e.accept(HORDE_ORB.get());
+                e.accept(BRUTE_ORB.get());
+                e.accept(SPITTER_ORB.get());
             }
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(PICKAXE.get());
         });

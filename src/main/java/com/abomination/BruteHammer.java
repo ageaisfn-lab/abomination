@@ -47,14 +47,16 @@ public class BruteHammer extends AxeItem {
         ItemStack stack = player.getItemInHand(hand);
         if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
         if (!level.isClientSide()) {
-            player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
+            player.getCooldowns().addCooldown(this, cooldownTicks());
             slam(player, (ServerLevel) level);
         }
         player.swing(hand);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 
-    private static void slam(Player player, ServerLevel level) {
+    protected int cooldownTicks() { return COOLDOWN_TICKS; }
+
+    protected void slam(Player player, ServerLevel level) {
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GENERIC_EXPLODE,
                 SoundSource.PLAYERS, 1.5F, 0.6F);
         level.sendParticles(ParticleTypes.EXPLOSION, player.getX(), player.getY() + 0.3, player.getZ(), 6, 1.5, 0.2, 1.5, 0);
@@ -76,7 +78,7 @@ public class BruteHammer extends AxeItem {
     }
 
     /** Pets and allies are never slammed. */
-    private static boolean isProtected(Player player, LivingEntity entity) {
+    protected static boolean isProtected(Player player, LivingEntity entity) {
         return entity.isAlliedTo(player) || (entity instanceof TamableAnimal pet && pet.isTame());
     }
 }

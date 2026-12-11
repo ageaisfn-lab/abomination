@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "abomination:brute_hammer"
+    },
+    {
+      "item": "abomination:brute_orb"
+    }
+  ],
+  "result": {
+    "item": "abomination:upgraded_brute_hammer"
+  }
+}

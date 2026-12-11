@@ -34,12 +34,13 @@ public class SpitterSword extends SwordItem {
         if (entity instanceof Player player && !player.level().isClientSide()
                 && !player.getCooldowns().isOnCooldown(this)) {
             player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
-            fireBolt(player);
+            shoot(player);
         }
         return false; // never cancel the swing itself
     }
 
-    private static void fireBolt(Player player) {
+    /** What a swing fires. The upgraded sword replaces this. */
+    protected void shoot(Player player) {
         Vec3 look = player.getLookAngle();
         AbominationBolt bolt = new AbominationBolt(AbominationMod.BOLT.get(), player.level());
         bolt.setOwner(player);

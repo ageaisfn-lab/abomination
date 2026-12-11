@@ -335,6 +335,9 @@ public class AbominationEntity extends Monster implements GeoEntity {
         if (random.nextBoolean()) spawnAtLocation(AbominationMod.TOTEM.get());
         if (random.nextBoolean()) spawnAtLocation(AbominationMod.SHIELD.get());
         if (random.nextBoolean()) spawnAtLocation(AbominationMod.PICKAXE.get());
+        if (random.nextBoolean()) spawnAtLocation(AbominationMod.HORDE_ORB.get());
+        if (random.nextBoolean()) spawnAtLocation(AbominationMod.BRUTE_ORB.get());
+        if (random.nextBoolean()) spawnAtLocation(AbominationMod.SPITTER_ORB.get());
     }
 
     private void holdStill() {

@@ -21,13 +21,17 @@ public class HordeSkull extends Item {
         super(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC));
     }
 
+    protected int cooldownTicks() { return COOLDOWN_TICKS; }
+
+    protected void summon(Player player) { AllyZombie.summon(player, ALLIES); }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
         if (!level.isClientSide()) {
-            player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
-            AllyZombie.summon(player, ALLIES);
+            player.getCooldowns().addCooldown(this, cooldownTicks());
+            summon(player);
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_ROAR,
                     SoundSource.PLAYERS, 1.0F, 1.3F);
             if (player instanceof ServerPlayer serverPlayer) serverPlayer.awardStat(Stats.ITEM_USED.get(this));

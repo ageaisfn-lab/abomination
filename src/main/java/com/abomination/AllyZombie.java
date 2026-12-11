@@ -46,10 +46,15 @@ public class AllyZombie extends TamableAnimal {
 
     /** Spawns allied zombies in a ring around the owner. */
     public static void summon(Player owner, int count) {
+        summon(owner, AbominationMod.ALLY_ZOMBIE.get(), count);
+    }
+
+    /** Same, for any kind of allied zombie. */
+    public static void summon(Player owner, EntityType<? extends AllyZombie> type, int count) {
         ServerLevel level = (ServerLevel) owner.level();
         double offset = level.random.nextDouble() * Math.PI * 2;
         for (int i = 0; i < count; i++) {
-            AllyZombie zombie = AbominationMod.ALLY_ZOMBIE.get().create(level);
+            AllyZombie zombie = type.create(level);
             if (zombie == null) continue;
             double angle = offset + Math.PI * 2 * i / count;
             zombie.moveTo(owner.getX() + Math.cos(angle) * 2.5, owner.getY(), owner.getZ() + Math.sin(angle) * 2.5,

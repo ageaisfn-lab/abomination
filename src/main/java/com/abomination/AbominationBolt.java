@@ -34,6 +34,8 @@ public class AbominationBolt extends Projectile {
     private static final DustParticleOptions RED = new DustParticleOptions(new Vector3f(1.0F, 0.08F, 0.08F), 2.5F);
     private static final EntityDataAccessor<Boolean> HOMING =
             SynchedEntityData.defineId(AbominationBolt.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> RED_STRAIGHT =
+            SynchedEntityData.defineId(AbominationBolt.class, EntityDataSerializers.BOOLEAN);
     private static final int HOMING_LIFETIME = 140;
 
     private float damage = 15F;
@@ -53,9 +55,15 @@ public class AbominationBolt extends Projectile {
 
     public boolean isHoming() { return entityData.get(HOMING); }
 
+    /** A red bolt that flies straight, fired by the Upgraded Spitter Sword. */
+    public void setRed() { entityData.set(RED_STRAIGHT, true); }
+
+    private boolean isRed() { return isHoming() || entityData.get(RED_STRAIGHT); }
+
     @Override
     protected void defineSynchedData() {
         entityData.define(HOMING, false);
+        entityData.define(RED_STRAIGHT, false);
     }
 
     @Override
@@ -87,7 +95,7 @@ public class AbominationBolt extends Projectile {
     public void tick() {
         super.tick();
         boolean homing = isHoming();
-        DustParticleOptions dust = homing ? RED : GREEN;
+        DustParticleOptions dust = isRed() ? RED : GREEN;
         if (!level().isClientSide() && homing) steer();
         Vec3 motion = getDeltaMovement();
         if (level().isClientSide()) {
@@ -95,7 +103,7 @@ public class AbominationBolt extends Projectile {
                 double t = i / 6.0;
                 level().addParticle(dust, getX() - motion.x * t, getY() - motion.y * t, getZ() - motion.z * t, 0, 0, 0);
             }
-            level().addParticle(homing ? ParticleTypes.FLAME : ParticleTypes.HAPPY_VILLAGER, getX(), getY(), getZ(), 0, 0, 0);
+            level().addParticle(isRed() ? ParticleTypes.FLAME : ParticleTypes.HAPPY_VILLAGER, getX(), getY(), getZ(), 0, 0, 0);
         } else {
             HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
             if (hit.getType() != HitResult.Type.MISS) onHit(hit);
@@ -109,6 +117,8 @@ public class AbominationBolt extends Projectile {
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
         Entity owner = getOwner();
+        // Both twin bolts must count: without this, hit immunity swallows the second one.
+        if (entityData.get(RED_STRAIGHT)) result.getEntity().invulnerableTime = 0;
         result.getEntity().hurt(owner instanceof Player shooter ? damageSources().thrown(this, shooter)
                 : damageSources().mobProjectile(this, owner instanceof LivingEntity le ? le : null), damage);
         impact();
@@ -122,7 +132,7 @@ public class AbominationBolt extends Projectile {
 
     private void impact() {
         if (level() instanceof ServerLevel server) {
-            server.sendParticles(isHoming() ? ParticleTypes.FLAME : ParticleTypes.HAPPY_VILLAGER,
+            server.sendParticles(isRed() ? ParticleTypes.FLAME : ParticleTypes.HAPPY_VILLAGER,
                     getX(), getY(), getZ(), 40, 0.6, 0.6, 0.6, 0.2);
             server.playSound(null, getX(), getY(), getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.5F, 0.6F);
         }
