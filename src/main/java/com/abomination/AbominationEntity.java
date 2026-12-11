@@ -250,19 +250,26 @@ public class AbominationEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * The phase IV dive slam. A raised shield blocks it from any angle (it lands right on top of you, so the
+     * The phase IV dive slam. It is lethal unless you are blocking (totems still save you). A raised shield blocks it from any angle (it lands right on top of you, so the
      * normal "facing" check would never work), but the shockwave shatters the shield. The Abomination Shield is
      * unbreakable, so it is knocked out of action for 12 seconds instead.
      */
     private void slamHit(double radius, float damage) {
         float amount = damage * damageScale();
         for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(radius))) {
+            if (p.isCreative() || p.isSpectator()) continue;
             if (p.isBlocking() && blockSlam(p, amount)) continue;
-            if (deal(p, damage)) {
-                p.push(0, 0.8, 0);
-                p.hurtMarked = true;
-            }
+            // Not blocked: lethal damage that ignores armor, Resistance and absorption. Totems still save you.
+            p.hurt(slamSource(), 1_000_000F);
         }
+    }
+
+    /** Custom damage type (see data/abomination/damage_type): bypasses armor and effects, but not totems. */
+    private DamageSource slamSource() {
+        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,
+                new net.minecraft.resources.ResourceLocation(AbominationMod.ID, "abomination_slam"));
+        return new DamageSource(level().registryAccess()
+                .registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(key), this);
     }
 
     private boolean blockSlam(Player p, float amount) {

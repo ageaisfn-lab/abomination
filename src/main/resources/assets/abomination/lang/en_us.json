@@ -6,5 +6,6 @@
   "item.abomination.totem_of_the_undying": "Totem of the Undying",
   "entity.abomination.ally_zombie": "Allied Zombie",
   "item.abomination.abomination_shield": "Abomination Shield",
-  "item.abomination.blast_pickaxe": "Blast Pickaxe"
+  "item.abomination.blast_pickaxe": "Blast Pickaxe",
+  "death.attack.abomination_slam": "%1$s was crushed by %2$s"
 }
