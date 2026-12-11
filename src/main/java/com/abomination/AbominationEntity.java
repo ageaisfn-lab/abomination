@@ -16,6 +16,7 @@ import java.util.EnumSet;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
@@ -32,6 +33,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -68,6 +70,7 @@ public class AbominationEntity extends Monster implements GeoEntity {
             BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
     private int cooldown;
     private int windup;
+    private int boltCooldown;
 
     public AbominationEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -129,6 +132,7 @@ public class AbominationEntity extends Monster implements GeoEntity {
         }
         if (grabCooldown > 0) grabCooldown--;
         if (cooldown > 0) cooldown--;
+        if (boltCooldown > 0) boltCooldown--;
         if (windup > 0) {
             if (--windup == 0) strike();
             return;
@@ -141,13 +145,16 @@ public class AbominationEntity extends Monster implements GeoEntity {
             grabTicks = 50;
             grabCooldown = entityData.get(PHASE3) ? 240 : 400;
             triggerAnim("attack", "grab");
-            playSound(AbominationMod.sound("attack"), 2F, 0.6F);
+            playSound(SoundEvents.WARDEN_SONIC_CHARGE, 2F, 0.6F);
             return;
         }
         if (cooldown == 0 && target != null && target.isAlive()) {
             double d = distanceToSqr(target);
             boolean p3 = entityData.get(PHASE3);
-            if (p3 && d > 36 && d < 400 && onGround()) {
+            if (boltCooldown == 0 && d > 64 && d < 3600 && !playerWithin(8) && hasLineOfSight(target)) {
+                boltCooldown = 200; // 10 second cooldown
+                begin("bolt", 14, 40);
+            } else if (p3 && d > 36 && d < 400 && onGround()) {
                 double dx = target.getX() - getX(), dz = target.getZ() - getZ();
                 setDeltaMovement(dx * 0.11, 0.8, dz * 0.11);
                 hasImpulse = true;
@@ -171,7 +178,27 @@ public class AbominationEntity extends Monster implements GeoEntity {
         windup = delay;
         cooldown = entityData.get(PHASE3) ? wait * 2 / 3 : wait;
         triggerAnim("attack", name);
-        playSound(AbominationMod.sound("attack"), 2F, 1F);
+        playSound(name.equals("stomp") ? SoundEvents.WARDEN_ROAR : SoundEvents.WARDEN_ATTACK_IMPACT, 2F, 0.7F);
+    }
+
+    private boolean playerWithin(double radius) {
+        for (Player p : level().players()) {
+            if (!p.isSpectator() && p.isAlive() && distanceToSqr(p) < radius * radius) return true;
+        }
+        return false;
+    }
+
+    private void fireBolt() {
+        LivingEntity target = getTarget();
+        if (target == null || !target.isAlive() || playerWithin(8)) return;
+        AbominationBolt bolt = new AbominationBolt(AbominationMod.BOLT.get(), level());
+        bolt.setOwner(this);
+        bolt.setDamage(entityData.get(PHASE3) ? 20F : 15F);
+        double sx = getX(), sy = getY() + 2.8, sz = getZ();
+        bolt.setPos(sx, sy, sz);
+        bolt.shoot(target.getX() - sx, target.getY(0.5) - sy, target.getZ() - sz, 3.5F, 0F);
+        level().addFreshEntity(bolt);
+        playSound(SoundEvents.WITHER_SHOOT, 3F, 0.6F);
     }
 
     private void areaHit(double radius, float damage, boolean jumpable) {
@@ -185,7 +212,9 @@ public class AbominationEntity extends Monster implements GeoEntity {
     }
 
     private boolean deal(LivingEntity victim, float base) {
-        return victim.hurt(damageSources().mobAttack(this), base * 1.25F);
+        // +25% on all attacks, and another +25% on top of that in phase III.
+        float scale = entityData.get(PHASE3) ? 1.25F * 1.25F : 1.25F;
+        return victim.hurt(damageSources().mobAttack(this), base * scale);
     }
 
     private void summonHorde() {
@@ -307,7 +336,7 @@ public class AbominationEntity extends Monster implements GeoEntity {
     private void strike() {
         ServerLevel server = (ServerLevel) level();
         if (attack.equals("stomp")) {
-            playSound(AbominationMod.sound("execute"), 2F, 1F);
+            playSound(AbominationMod.sound("execute"), 1.5F, 0.6F);
             areaHit(5, 18, false);
         } else if (attack.equals("soulwave")) {
             playSound(AbominationMod.sound("roar"), 3F, 0.8F);
@@ -319,11 +348,23 @@ public class AbominationEntity extends Monster implements GeoEntity {
                 }
             }
             areaHit(9, 14, true);
+        } else if (attack.equals("bolt")) {
+            fireBolt();
         } else {
             LivingEntity target = getTarget();
             if (target != null && distanceToSqr(target) < 24) {
                 deal(target, attack.equals("bite") ? 10 : 14);
             }
+        }
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        super.travel(input);
+        // Water normally slows land mobs to a crawl. Add back enough push to match his speed on land.
+        if (isInWater() && !level().isClientSide() && isAlive() && transformTicks == 0) {
+            float extra = getSpeed() * 0.44F - 0.02F;
+            if (extra > 0) moveRelative(extra, input);
         }
     }
 
@@ -393,6 +434,7 @@ public class AbominationEntity extends Monster implements GeoEntity {
                 .triggerableAnim("swipe", SWIPE)
                 .triggerableAnim("bite", RawAnimation.begin().thenPlay("bite"))
                 .triggerableAnim("soulwave", RawAnimation.begin().thenPlay("soulwave"))
+                .triggerableAnim("bolt", RawAnimation.begin().thenPlay("soulwave"))
                 .triggerableAnim("leap", RawAnimation.begin().thenPlay("leap"))
                 .triggerableAnim("stomp", STOMP)
                 .triggerableAnim("grab", RawAnimation.begin().thenPlayAndHold("grab"))

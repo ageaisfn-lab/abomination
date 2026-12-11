@@ -2,6 +2,7 @@ package com.abomination;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -44,5 +45,7 @@ public class ClientSetup {
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(AbominationMod.ABOMINATION.get(), context ->
                 new Renderer(context));
+        // The bolt is drawn entirely with particles (see AbominationBolt), so it needs no model.
+        event.registerEntityRenderer(AbominationMod.BOLT.get(), NoopRenderer::new);
     }
 }
