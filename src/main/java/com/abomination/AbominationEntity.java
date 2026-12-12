@@ -240,11 +240,18 @@ public class AbominationEntity extends Monster implements GeoEntity {
     }
 
     private void areaHit(double radius, float damage, boolean jumpable) {
-        for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(radius))) {
-            if (jumpable && !p.onGround()) continue;
-            if (deal(p, damage)) {
-                p.push(0, 0.8, 0);
-                p.hurtMarked = true;
+        // Boss ground slams must hit summoned allies as well as players. Keep
+        // the original player behavior while explicitly including both allied
+        // zombie variants (EliteAllyZombie extends AllyZombie).
+        for (LivingEntity victim : level().getEntitiesOfClass(
+                LivingEntity.class, getBoundingBox().inflate(radius),
+                e -> e instanceof Player || e instanceof AllyZombie)) {
+            if (victim instanceof Player player
+                    && (player.isCreative() || player.isSpectator())) continue;
+            if (jumpable && !victim.onGround()) continue;
+            if (deal(victim, damage)) {
+                victim.push(0, 0.8, 0);
+                victim.hurtMarked = true;
             }
         }
     }
@@ -256,11 +263,16 @@ public class AbominationEntity extends Monster implements GeoEntity {
      */
     private void slamHit(double radius, float damage) {
         float amount = damage * damageScale();
-        for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(radius))) {
-            if (p.isCreative() || p.isSpectator()) continue;
-            if (p.isBlocking() && blockSlam(p, amount)) continue;
-            // Not blocked: lethal damage that ignores armor, Resistance and absorption. Totems still save you.
-            p.hurt(slamSource(), 1_000_000F);
+        for (LivingEntity victim : level().getEntitiesOfClass(
+                LivingEntity.class, getBoundingBox().inflate(radius),
+                e -> e instanceof Player || e instanceof AllyZombie)) {
+            if (victim instanceof Player player) {
+                if (player.isCreative() || player.isSpectator()) continue;
+                if (player.isBlocking() && blockSlam(player, amount)) continue;
+            }
+            // The dive shockwave is lethal to players and allied zombies alike.
+            // Player shields retain their existing special block behavior.
+            victim.hurt(slamSource(), 1_000_000F);
         }
     }
 

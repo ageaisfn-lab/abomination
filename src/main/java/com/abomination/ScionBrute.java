@@ -108,10 +108,15 @@ public class ScionBrute extends ScionEntity {
 
     private void stomp() {
         playSound(AbominationMod.sound("execute"), 1.2F, 0.8F);
-        for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(7))) {
-            if (deal(p, 18)) {
-                p.push(0, 0.8, 0);
-                p.hurtMarked = true;
+        // Include summoned allied zombies in the Brute's stomp radius.
+        for (LivingEntity victim : level().getEntitiesOfClass(
+                LivingEntity.class, getBoundingBox().inflate(7),
+                e -> e instanceof Player || e instanceof AllyZombie)) {
+            if (victim instanceof Player player
+                    && (player.isCreative() || player.isSpectator())) continue;
+            if (deal(victim, 18)) {
+                victim.push(0, 0.8, 0);
+                victim.hurtMarked = true;
             }
         }
     }
