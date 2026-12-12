@@ -4,19 +4,19 @@
   "spawners": [
     {
       "type": "abomination:scion_of_the_spitter",
-      "weight": 2,
+      "weight": 5,
       "minCount": 1,
       "maxCount": 1
     },
     {
       "type": "abomination:scion_of_the_brute",
-      "weight": 2,
+      "weight": 5,
       "minCount": 1,
       "maxCount": 1
     },
     {
       "type": "abomination:scion_of_the_horde",
-      "weight": 2,
+      "weight": 5,
       "minCount": 1,
       "maxCount": 1
     }
