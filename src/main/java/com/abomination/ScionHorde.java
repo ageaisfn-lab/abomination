@@ -7,6 +7,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -31,13 +33,17 @@ public class ScionHorde extends ScionEntity {
     private static final int RETRY_DELAY = 40;      // if nothing could be spawned, try again after 2 seconds
 
     private int summonTicks;
+    private int meleeAttackCooldown;
+    private static final int MELEE_ATTACK_COOLDOWN = 100; // 5 seconds at 20 ticks per second
+    private static final double MELEE_ATTACK_RANGE_SQR = 3.5D * 3.5D;
 
     public ScionHorde(EntityType<? extends Monster> type, Level level) {
         super(type, level);
     }
 
     public static AttributeSupplier.Builder attributes() {
-        return scionAttributes(700, 0.23);
+        return scionAttributes(700, 0.23)
+                .add(Attributes.ATTACK_DAMAGE, 12.0D);
     }
 
     @Override
@@ -65,6 +71,14 @@ public class ScionHorde extends ScionEntity {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (meleeAttackCooldown > 0) meleeAttackCooldown--;
+        LivingEntity target = getTarget();
+        if (isAlive() && target != null && target.isAlive()
+                && distanceToSqr(target) <= MELEE_ATTACK_RANGE_SQR && meleeAttackCooldown <= 0) {
+            swing(InteractionHand.MAIN_HAND);
+            doHurtTarget(target); // 12 damage from this Scion's ATTACK_DAMAGE attribute
+            meleeAttackCooldown = MELEE_ATTACK_COOLDOWN;
+        }
         if (!isAlive() || getTarget() == null) return;
         if (summonTicks < SUMMON_COOLDOWN) summonTicks++;
         if (summonTicks >= SUMMON_COOLDOWN) {
