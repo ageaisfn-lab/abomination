@@ -319,7 +319,7 @@ public class AbominationEntity extends Monster implements GeoEntity {
     private void summonHorde() {
         ServerLevel server = (ServerLevel) level();
         int spawned = 0;
-        for (int attempt = 0; attempt < 300 && spawned < 30; attempt++) {
+        for (int attempt = 0; attempt < 300 && spawned < 6; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2;
             double radius = 3 + Math.sqrt(random.nextDouble()) * 37;
             BlockPos start = BlockPos.containing(getX() + Math.cos(angle) * radius, groundBelow() + 8,
@@ -342,14 +342,19 @@ public class AbominationEntity extends Monster implements GeoEntity {
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
-        // Every drop is an independent 50% chance.
-        if (random.nextBoolean()) spawnAtLocation(AbominationMod.CHESTPLATE.get());
-        if (random.nextBoolean()) spawnAtLocation(AbominationMod.TOTEM.get());
-        if (random.nextBoolean()) spawnAtLocation(AbominationMod.SHIELD.get());
-        if (random.nextBoolean()) spawnAtLocation(AbominationMod.PICKAXE.get());
-        if (random.nextBoolean()) spawnAtLocation(AbominationMod.HORDE_ORB.get());
-        if (random.nextBoolean()) spawnAtLocation(AbominationMod.BRUTE_ORB.get());
-        if (random.nextBoolean()) spawnAtLocation(AbominationMod.SPITTER_ORB.get());
+        // Every drop is an independent 50% chance, but at least one item is guaranteed.
+        net.minecraft.world.item.Item[] pool = {
+                AbominationMod.CHESTPLATE.get(), AbominationMod.TOTEM.get(), AbominationMod.SHIELD.get(),
+                AbominationMod.PICKAXE.get(), AbominationMod.HORDE_ORB.get(), AbominationMod.BRUTE_ORB.get(),
+                AbominationMod.SPITTER_ORB.get() };
+        boolean droppedAny = false;
+        for (net.minecraft.world.item.Item item : pool) {
+            if (random.nextBoolean()) {
+                spawnAtLocation(item);
+                droppedAny = true;
+            }
+        }
+        if (!droppedAny) spawnAtLocation(pool[random.nextInt(pool.length)]);
     }
 
     private void holdStill() {
